@@ -1,0 +1,41 @@
+{
+  "repositoryLookups": [
+    {
+      "description": "Non-existing repository under a real owner",
+      "owner": "octocat",
+      "repository": "aiqe-no-such-repository-404",
+      "expectedStatus": 404,
+      "expectedMessage": "Not Found"
+    },
+    {
+      "description": "Non-existing (invalid) owner",
+      "owner": "aiqe-invalid-owner-zz9q8x7w",
+      "repository": "Hello-World",
+      "expectedStatus": 404,
+      "expectedMessage": "Not Found"
+    },
+    {
+      "description": "Invalid repository name containing illegal characters",
+      "owner": "octocat",
+      "repository": "invalid repo name!!",
+      "expectedStatus": 404,
+      "expectedMessage": "Not Found"
+    }
+  ],
+  "protectedEndpoint": {
+    "description": "GET /user without credentials must be rejected",
+    "expectedStatus": 401,
+    "expectedMessage": "Requires authentication"
+  },
+  "invalidToken": {
+    "description": "GET /user with a syntactically valid but fake token must be rejected. The value is deliberately fake and not a secret.",
+    "token": "aiqe-capstone-deliberately-invalid-token",
+    "expectedStatus": 401,
+    "expectedMessage": "Bad credentials"
+  },
+  "invalidCreateRepository": {
+    "description": "Creating a repository with an empty name must fail validation",
+    "name": "",
+    "expectedStatus": 422
+  }
+}

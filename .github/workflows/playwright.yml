@@ -1,0 +1,121 @@
+name: Playwright Tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Which suite to run
+        type: choice
+        options: [all, api, ui, integrated]
+        default: all
+      run_mutation_tests:
+        description: Run repository create/delete tests
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 3 * * 1' # every Monday 03:00 UTC
+
+# Least privilege: the workflow only needs to read the code.
+# The GitHub API is called with the separate CAPSTONE_GH_TOKEN secret.
+permissions:
+  contents: read
+
+concurrency:
+  group: playwright-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.suite }} tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: api
+            project: api
+            browsers: false
+          - suite: ui
+            project: chromium-ui
+            browsers: true
+          - suite: integrated
+            project: integrated
+            browsers: true
+
+    env:
+      CI: 'true'
+      # The GITHUB_ prefix is reserved by Actions, so config/env.ts also reads
+      # these project-specific CAPSTONE_* names.
+      CAPSTONE_GH_TOKEN: ${{ secrets.CAPSTONE_GH_TOKEN }}
+      # Non-secret values: repository variables, falling back to this repository.
+      CAPSTONE_GH_USER_ID: ${{ vars.CAPSTONE_GH_USER_ID || github.repository_owner }}
+      CAPSTONE_TEST_REPO: ${{ vars.CAPSTONE_TEST_REPO || github.event.repository.name }}
+      # With the secret present, missing config FAILS tests instead of skipping them.
+      # Without it (e.g. PRs from forks) token-based tests are skipped, public tests still run.
+      STRICT_CONFIG: ${{ secrets.CAPSTONE_GH_TOKEN != '' }}
+      # Never create/delete repositories for pull requests.
+      ENABLE_REPO_MUTATION_TESTS: ${{ github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.run_mutation_tests) }}
+
+    steps:
+      - name: Decide whether this suite runs
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ] || [ "${{ inputs.suite }}" = "all" ] || [ "${{ inputs.suite }}" = "${{ matrix.suite }}" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout source code
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@v4
+
+      - name: Configure Node.js
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.gate.outputs.run == 'true'
+        run: npm ci
+
+      - name: Type check
+        if: steps.gate.outputs.run == 'true'
+        run: npm run typecheck
+
+      - name: Install Playwright browsers
+        if: steps.gate.outputs.run == 'true' && matrix.browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright tests (${{ matrix.project }})
+        if: steps.gate.outputs.run == 'true'
+        run: npx playwright test --project=${{ matrix.project }}
+
+      - name: Write test summary
+        if: steps.gate.outputs.run == 'true' && !cancelled()
+        run: npx tsx scripts/writeJobSummary.ts reports/results.json "Playwright - ${{ matrix.suite }}"
+
+      - name: Upload Playwright HTML report
+        if: steps.gate.outputs.run == 'true' && !cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.suite }}
+          path: |
+            playwright-report/
+            reports/
+          retention-days: 14
+
+      - name: Upload failure diagnostics (screenshots, video, UI traces)
+        if: steps.gate.outputs.run == 'true' && failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.suite }}
+          path: test-results/
+          retention-days: 7

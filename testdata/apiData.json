@@ -1,0 +1,21 @@
+{
+  "publicRepository": {
+    "description": "Stable public repository used for read-only repository API checks",
+    "owner": "octocat",
+    "repository": "Hello-World",
+    "expectedFullName": "octocat/Hello-World",
+    "expectedDefaultBranch": "master",
+    "expectedVisibility": "public",
+    "expectedHtmlUrl": "https://github.com/octocat/Hello-World"
+  },
+  "publicUser": {
+    "description": "Stable public user for read-only user API checks",
+    "username": "octocat",
+    "expectedId": 583231,
+    "expectedType": "User"
+  },
+  "listRepositories": {
+    "description": "Pagination size used when listing the authenticated user's repositories",
+    "perPage": 100
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "dedicatedRepository": {
+    "description": "Expected properties of YOUR dedicated Capstone repository (name/owner come from .env). Edit these to match your repository.",
+    "expectedVisibility": "Public",
+    "expectedDescription": "GitHub UI + API Automation Framework using Playwright, TypeScript, AI and GitHub Actions",
+    "expectedDefaultBranch": "main",
+    "expectedFiles": ["README.md", "package.json", "playwright.config.ts"]
+  },
+  "testRepository": {
+    "description": "Payload for repositories created by tests (name is generated at runtime)",
+    "repositoryDescription": "Temporary repository created by the AIQE Capstone test suite - safe to delete",
+    "private": false,
+    "autoInit": true,
+    "expectedDefaultBranch": "main",
+    "expectedVisibility": "public"
+  }
+}

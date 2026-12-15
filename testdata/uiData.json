@@ -1,0 +1,32 @@
+{
+  "publicRepositorySearch": {
+    "description": "Search for a well-known public repository and open it from the results",
+    "searchKeyword": "microsoft/playwright",
+    "owner": "microsoft",
+    "repository": "playwright",
+    "expectedVisibility": "Public",
+    "expectedFiles": ["README.md", "package.json"],
+    "expectedTabs": ["Code", "Issues", "Pull requests", "Actions"]
+  },
+  "publicProfile": {
+    "description": "Validate the public profile of GitHub's official mascot account",
+    "username": "octocat",
+    "expectedFullName": "The Octocat",
+    "knownPublicRepository": "Hello-World"
+  },
+  "negativeSearches": [
+    {
+      "description": "Random non-existing repository name returns an empty state",
+      "query": "aiqe-zz-no-such-repo-qx7w3v9k2m"
+    },
+    {
+      "description": "Random symbol-heavy input returns an empty state",
+      "query": "qzx~~~vvv###kkk!!!000"
+    }
+  ],
+  "invalidRepositoryUrl": {
+    "description": "Opening a repository URL that does not exist shows GitHub's 404 page",
+    "owner": "octocat",
+    "repository": "aiqe-this-repository-does-not-exist-404"
+  }
+}
