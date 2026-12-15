@@ -1,4 +1,4 @@
-import type { Locator, Page, Response } from '@playwright/test';
+import { expect, type Locator, type Page, type Response } from '@playwright/test';
 import { BasePage } from './BasePage';
 
 export type RepositoryTab = 'Code' | 'Issues' | 'Pull requests' | 'Actions';
@@ -60,8 +60,23 @@ export class RepositoryPage extends BasePage {
     return (await this.branchSelector.innerText()).trim();
   }
 
+  /**
+   * Clicks a repository tab and waits until the URL changes to the tab's link.
+   * GitHub renders the tab bar before its JavaScript is ready, so an early click
+   * can be swallowed; the click is retried until the navigation happens.
+   */
   async openTab(tab: RepositoryTab): Promise<void> {
-    await this.tab(tab).click();
+    const link = this.tab(tab);
+    const href = await link.getAttribute('href');
+    if (!href) throw new Error(`Repository tab "${tab}" has no link target.`);
+    const target = new RegExp(`${href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/?(\\?.*)?$`);
+
+    await expect(async () => {
+      if (!target.test(this.page.url())) {
+        await link.click();
+      }
+      await expect(this.page).toHaveURL(target, { timeout: 5_000 });
+    }).toPass({ timeout: 30_000 });
   }
 
   tab(tab: RepositoryTab): Locator {

@@ -8,6 +8,9 @@ import { ApiUtil } from '../utils/ApiUtil';
  * on the APIRequestContext (see src/fixtures/fixtures.ts), so services never
  * handle the token directly.
  */
+/** GitHub write operations (e.g. repository creation) can take well over 15 s. */
+const REQUEST_TIMEOUT_MS = 30_000;
+
 export abstract class BaseApiService {
   protected constructor(
     protected readonly request: APIRequestContext,
@@ -22,19 +25,19 @@ export abstract class BaseApiService {
   }
 
   protected async get(operation: string, url: string, params?: Record<string, string | number>): Promise<APIResponse> {
-    const response = await this.request.get(url, { params });
+    const response = await this.request.get(url, { params, timeout: REQUEST_TIMEOUT_MS });
     ApiUtil.logResponse(operation, 'GET', response);
     return response;
   }
 
   protected async post(operation: string, url: string, data: unknown): Promise<APIResponse> {
-    const response = await this.request.post(url, { data });
+    const response = await this.request.post(url, { data, timeout: REQUEST_TIMEOUT_MS });
     ApiUtil.logResponse(operation, 'POST', response);
     return response;
   }
 
   protected async delete(operation: string, url: string): Promise<APIResponse> {
-    const response = await this.request.delete(url);
+    const response = await this.request.delete(url, { timeout: REQUEST_TIMEOUT_MS });
     ApiUtil.logResponse(operation, 'DELETE', response);
     return response;
   }

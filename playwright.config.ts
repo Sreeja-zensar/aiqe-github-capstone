@@ -53,7 +53,9 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   fullyParallel: true,
   forbidOnly: env.isCI,
-  retries: env.isCI ? 1 : 0,
+  // One retry absorbs GitHub/network slowness; a test that only passes on retry
+  // is reported as "flaky" in the summary, so instability stays visible.
+  retries: 1,
   // GitHub throttles anonymous page/search traffic - keep concurrency modest.
   workers: env.isCI ? 2 : 3,
   reporter: [
@@ -65,7 +67,7 @@ export default defineConfig({
   ],
   use: {
     actionTimeout: 15_000,
-    navigationTimeout: 30_000,
+    navigationTimeout: 45_000,
     locale: 'en-US',
     timezoneId: 'UTC',
   },

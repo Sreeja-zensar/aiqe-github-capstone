@@ -65,7 +65,18 @@ export class GitHubRepositoryService extends BaseApiService {
 
   /** POST /user/repos - creates a repository under the authenticated user. */
   async createRepository(request: CreateRepositoryRequest): Promise<APIResponse> {
-    const response = await this.post('Create repository', this.endpoint('/user/repos'), request);
+    let response: APIResponse;
+    try {
+      response = await this.post('Create repository', this.endpoint('/user/repos'), request);
+    } catch (error) {
+      // A timeout/network error does NOT mean GitHub didn't create the repository.
+      // Register the (unique, test-generated) name so cleanup checks and removes it if it exists.
+      if (request.name) {
+        this.createdRepositories.add(request.name);
+        logger.warn(`Create request for "${request.name}" failed (${(error as Error).message.split('\n')[0]}); registered for cleanup anyway.`);
+      }
+      throw error;
+    }
     if (response.status() === 201) {
       this.createdRepositories.add(request.name);
       logger.info(`Registered "${request.name}" for cleanup.`);
